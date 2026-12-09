@@ -1,0 +1,53 @@
+name: Deploy to Raspberry Pi
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /var/autoGameClaimer
+  NODE_BIN: /opt/node26/bin
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, rpi]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Detect dependency changes
+        run: |
+          if cmp -s package-lock.json "$APP_DIR/package-lock.json"; then
+            echo "DEPS_CHANGED=0" >> "$GITHUB_ENV"
+          else
+            echo "DEPS_CHANGED=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Wait for a running claim
+        run: |
+          for i in $(seq 1 180); do
+            systemctl is-active --quiet epic-claimer.service || exit 0
+            sleep 10
+          done
+          echo "epic-claimer.service is still running" >&2
+          exit 1
+
+      - name: Sync files
+        run: sudo rsync -rlt --exclude=.git --exclude=.github ./ "$APP_DIR/"
+
+      - name: Install dependencies
+        if: env.DEPS_CHANGED == '1'
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          sudo env PATH="$NODE_BIN:$PATH" npm install --omit=dev --no-audit --no-fund
+          sudo env PATH="$NODE_BIN:$PATH" PLAYWRIGHT_BROWSERS_PATH="$APP_DIR/.playwright" npx patchright install chromium
+
+      - name: Check modules load
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          sudo env PATH="$NODE_BIN:$PATH" NODE_ENV=test node -e "await import('./src/index.ts')"
+          systemctl is-enabled epic-claimer.timer

@@ -80,6 +80,7 @@ export interface ProductsLink {
   url: string;
   imageUrl?: string;
   freeUntil?: string;
+  checkoutUrl?: string;
 }
 
 export interface OfferInfo {

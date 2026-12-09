@@ -50,44 +50,47 @@ export class TelegramNotifier extends NotifierService {
     L.trace('Sending telegram notification');
 
     const { title, button } = REASON_TEXT[reason];
-    const products = (productLinks ?? []).map((product) => {
-      const until = product.freeUntil ? ` - до ${formatDate(product.freeUntil)}` : '';
-      return `• <a href="${escapeHtml(product.url)}">${escapeHtml(product.title)}</a>${until}`;
-    });
-    const hint =
-      reason === 'PURCHASE'
-        ? 'Кнопка открывает оформление в браузере, где выполнен вход в Epic.'
-        : undefined;
-    const text = [title, products.join('\n'), hint, `<i>${escapeHtml(account)}</i>`]
-      .filter(Boolean)
-      .join('\n\n');
-    const previewImage = productLinks?.find((product) => product.imageUrl)?.imageUrl;
+    const footer = `<i>${escapeHtml(account)}</i>`;
+    const messages =
+      reason === 'PURCHASE' && productLinks?.length
+        ? productLinks.map((product) => {
+            const until = product.freeUntil ? ` - до ${formatDate(product.freeUntil)}` : '';
+            const name = `<a href="${escapeHtml(product.url)}">${escapeHtml(product.title)}</a>`;
+            return {
+              text: [title, `${name}${until}`, footer].join('\n\n'),
+              imageUrl: product.imageUrl,
+              buttonUrl: product.checkoutUrl ?? url,
+            };
+          })
+        : [{ text: [title, footer].join('\n\n'), imageUrl: undefined, buttonUrl: url }];
 
-    const jsonPayload = {
-      chat_id: this.config.chatId,
-      text,
-      parse_mode: 'HTML',
-      link_preview_options: previewImage
-        ? { url: previewImage, prefer_large_media: true, show_above_text: true }
-        : { is_disabled: true },
-      reply_markup: { inline_keyboard: [[{ text: button, url }]] },
-      ...(this.config.topic ? { message_thread_id: this.config.topic } : {}),
-    };
+    for (const message of messages) {
+      const jsonPayload = {
+        chat_id: this.config.chatId,
+        text: message.text,
+        parse_mode: 'HTML',
+        link_preview_options: message.imageUrl
+          ? { url: message.imageUrl, prefer_large_media: true, show_above_text: true }
+          : { is_disabled: true },
+        reply_markup: { inline_keyboard: [[{ text: button, url: message.buttonUrl }]] },
+        ...(this.config.topic ? { message_thread_id: this.config.topic } : {}),
+      };
 
-    L.trace({ jsonPayload }, 'Sending json payload');
+      L.trace({ jsonPayload }, 'Sending json payload');
 
-    try {
-      await axios.post(
-        urlJoin(this.config.apiUrl, `bot${this.config.token}`, 'sendMessage'),
-        jsonPayload,
-        {
-          responseType: 'json',
-        },
-      );
-    } catch (error) {
-      L.error(error);
-      L.error({ chatId: this.config.chatId }, `Failed to send message`);
-      throw error;
+      try {
+        await axios.post(
+          urlJoin(this.config.apiUrl, `bot${this.config.token}`, 'sendMessage'),
+          jsonPayload,
+          {
+            responseType: 'json',
+          },
+        );
+      } catch (error) {
+        L.error(error);
+        L.error({ chatId: this.config.chatId }, `Failed to send message`);
+        throw error;
+      }
     }
   }
 }
