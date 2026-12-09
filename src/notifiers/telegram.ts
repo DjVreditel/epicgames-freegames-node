@@ -37,14 +37,10 @@ const REASON_TEXT: Record<NotificationReason, { title: string; button: string }>
 
 const ALBUM_IMAGE_PARAMS = '?resize=1&w=1280&h=720&quality=medium';
 
-const productLine = (product: ProductsLink, withCheckout: boolean): string => {
+const productLine = (product: ProductsLink): string => {
   const name = `<a href="${escapeHtml(product.url)}">${escapeHtml(product.title)}</a>`;
   const until = product.freeUntil ? ` - до ${formatDate(product.freeUntil)}` : '';
-  const checkout =
-    withCheckout && product.checkoutUrl
-      ? ` · <a href="${escapeHtml(product.checkoutUrl)}">🛒 Забрать</a>`
-      : '';
-  return `• ${name}${until}${checkout}`;
+  return `• ${name}${until}`;
 };
 
 export class TelegramNotifier extends NotifierService {
@@ -80,9 +76,12 @@ export class TelegramNotifier extends NotifierService {
     };
 
     if (products.length > 1 && albumImages.length > 1) {
-      const caption = [title, products.map((p) => productLine(p, true)).join('\n'), footer].join(
-        '\n\n',
-      );
+      const caption = [
+        title,
+        products.map((product) => productLine(product)).join('\n'),
+        `<a href="${escapeHtml(url)}">${button}</a>`,
+        footer,
+      ].join('\n\n');
       await this.post(L, 'sendMediaGroup', {
         ...target,
         media: albumImages.map((imageUrl, index) => ({
@@ -94,18 +93,18 @@ export class TelegramNotifier extends NotifierService {
       return;
     }
 
-    const single = products.length === 1 ? products[0] : undefined;
-    const lines = single ? [productLine(single, false)] : products.map((p) => productLine(p, true));
     const previewImage = products.find((product) => product.imageUrl)?.imageUrl;
     await this.post(L, 'sendMessage', {
       ...target,
-      text: [title, ...lines, footer].join('\n\n'),
+      text: [title, products.map((product) => productLine(product)).join('\n'), footer]
+        .filter(Boolean)
+        .join('\n\n'),
       parse_mode: 'HTML',
       link_preview_options: previewImage
         ? { url: previewImage, prefer_large_media: true, show_above_text: true }
         : { is_disabled: true },
       reply_markup: {
-        inline_keyboard: [[{ text: button, url: single?.checkoutUrl ?? url }]],
+        inline_keyboard: [[{ text: button, url }]],
       },
     });
   }
