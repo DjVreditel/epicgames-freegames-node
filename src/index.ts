@@ -9,8 +9,8 @@ import { createServer } from './common/server.ts';
 import { DeviceLogin } from './device-login.ts';
 import { EulaManager } from './eula-manager.ts';
 import { sendNotification, testNotifiers } from './notify.ts';
-import PuppetFreeGames from './puppet/free-games.ts';
 import { generateProductUrls } from './product.ts';
+import PuppetFreeGames from './puppet/free-games.ts';
 import { generateCheckoutUrl } from './purchase.ts';
 import { checkForUpdate, logVersionOnError } from './version.ts';
 

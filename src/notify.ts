@@ -86,7 +86,9 @@ export async function sendNotification(
   });
 
   await Promise.all(
-    notifiers.map(async (notifier) => notifier.sendNotification(accountEmail, reason, url, productLinks)),
+    notifiers.map(async (notifier) =>
+      notifier.sendNotification(accountEmail, reason, url, productLinks),
+    ),
   );
 }
 
