@@ -362,6 +362,10 @@ export default class PuppetFreeGames extends PuppetBase {
       offerNamespace: offer.namespace,
       productName: offer.title,
       productSlug: offer.productSlug,
+      imageUrl: ['OfferImageWide', 'DieselStoreFrontWide', 'Thumbnail', 'OfferImageTall']
+        .map((type) => offer.keyImages?.find((image) => image.type === type)?.url)
+        .find(Boolean),
+      freeUntil: offer.price?.lineOffers?.[0]?.appliedRules?.[0]?.endDate,
     };
   }
 
@@ -397,7 +401,10 @@ export default class PuppetFreeGames extends PuppetBase {
     }
     // Get true offerIds for weekly offers, and use offer data to filter by country restrictions for catalog offers
     const unvalidatedFreeGames = await Promise.all(
-      validFreeGames.map(async (offer) => this.validateOffer(offer.offerId, offer.offerNamespace)),
+      validFreeGames.map(async (offer) => {
+        const validated = await this.validateOffer(offer.offerId, offer.offerNamespace);
+        return validated && { ...validated, productSlug: validated.productSlug || offer.productSlug };
+      }),
     );
     validFreeGames = unvalidatedFreeGames.filter(
       (offer): offer is OfferInfo => offer !== undefined,

@@ -75,11 +75,20 @@ export interface ConfirmPurchaseError {
   errorCode: string;
 }
 
+export interface ProductsLink {
+  title: string;
+  url: string;
+  imageUrl?: string;
+  freeUntil?: string;
+}
+
 export interface OfferInfo {
   offerNamespace: string;
   offerId: string;
   productName: string;
   productSlug?: string;
+  imageUrl?: string;
+  freeUntil?: string;
 }
 
 export interface ArkoseData {

@@ -18,12 +18,15 @@ import {
   WebhookNotifier,
 } from './notifiers/index.ts';
 
+import type { ProductsLink } from './interfaces/types.ts';
+
 export type NotificationReason = 'LOGIN' | 'PURCHASE' | 'TEST' | 'PRIVACY_POLICY_ACCEPTANCE';
 
 export async function sendNotification(
   accountEmail: string,
   reason: NotificationReason,
   url: string,
+  productLinks?: ProductsLink[],
 ): Promise<void> {
   const account = config.accounts.find((acct) => acct.email === accountEmail);
   const notifierConfigs = account?.notifiers ?? config.notifiers;
@@ -83,7 +86,7 @@ export async function sendNotification(
   });
 
   await Promise.all(
-    notifiers.map(async (notifier) => notifier.sendNotification(accountEmail, reason, url)),
+    notifiers.map(async (notifier) => notifier.sendNotification(accountEmail, reason, url, productLinks)),
   );
 }
 
