@@ -126,6 +126,21 @@ export class TelegramNotifier extends NotifierService {
       }
     }
 
+    if (coverImages.length === 1) {
+      try {
+        await this.post(L, 'sendPhoto', {
+          ...target,
+          photo: coverImages[0],
+          caption: text,
+          parse_mode: 'HTML',
+          reply_markup: replyMarkup,
+        });
+        return;
+      } catch (error) {
+        L.warn(error, 'Failed to send cover photo, falling back to a text message');
+      }
+    }
+
     const previewImage = coverImages[0];
     await this.post(L, 'sendMessage', {
       ...target,
