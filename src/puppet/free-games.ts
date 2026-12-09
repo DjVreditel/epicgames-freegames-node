@@ -403,7 +403,8 @@ export default class PuppetFreeGames extends PuppetBase {
     const unvalidatedFreeGames = await Promise.all(
       validFreeGames.map(async (offer) => {
         const validated = await this.validateOffer(offer.offerId, offer.offerNamespace);
-        return validated && { ...validated, productSlug: validated.productSlug || offer.productSlug };
+        if (validated && !validated.productSlug) validated.productSlug = offer.productSlug;
+        return validated;
       }),
     );
     validFreeGames = unvalidatedFreeGames.filter(
