@@ -828,6 +828,11 @@ Env: SEARCH_STRATEGY`,
         default: false,
       }),
 
+      primaryAccount: z.string().optional().meta({
+        description:
+          'Email of the main account. With skipClaimedElsewhere, a game that several accounts can claim is sent only to this one; the rest go to the other accounts.',
+      }),
+
       deviceAuthClientId: z
         .string()
         .prefault(process.env.DEVICE_AUTH_CLIENT_ID ?? '98f7e42c2e3a4f86a74eb43fbb41ed39')

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Plus, Users } from 'lucide-react';
@@ -32,9 +33,9 @@ export default function AccountsPage() {
     const needLogin = items.filter(account => account.enabled && account.pendingLogin).length;
     const scanEmail = scan.overview?.scan.email;
 
-    const toggleSkipClaimed = async (value: boolean) => {
+    const saveSettings = async (patch: { skipClaimedElsewhere?: boolean; primaryAccount?: string }) => {
         try {
-            await api.setSkipClaimedElsewhere(value);
+            await api.setSettings(patch);
             await scan.refresh();
         } catch (e) {
             notify(errorMessage(e), 'error');
@@ -90,13 +91,26 @@ export default function AccountsPage() {
             )}
 
             {scan.overview && items.length > 1 && (
-                <div className="panel panel-body">
+                <div className="panel panel-body stack">
                     <Switch
                         label="Не дублировать раздачи"
-                        description="Если игра уже есть на одном аккаунте, бот не будет присылать её для остальных"
+                        description="Каждую игру бот предложит забрать только на одном аккаунте"
                         value={scan.overview.skipClaimedElsewhere}
-                        changeAction={toggleSkipClaimed}
+                        changeAction={value => saveSettings({ skipClaimedElsewhere: value })}
                     />
+
+                    {scan.overview.skipClaimedElsewhere && (
+                        <RadioList
+                            label="Главный аккаунт"
+                            description="Сначала игры идут на него, остальным достаются те, что ему недоступны"
+                            value={scan.overview.primaryAccount ?? items[0].email}
+                            onChange={value => void saveSettings({ primaryAccount: value })}
+                        >
+                            {items.map(account => (
+                                <RadioListItem key={account.email} label={account.email} value={account.email} />
+                            ))}
+                        </RadioList>
+                    )}
                 </div>
             )}
 

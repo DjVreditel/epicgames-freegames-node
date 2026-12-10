@@ -9,6 +9,7 @@ export const PANEL_DIR = path.join(CONFIG_DIR, 'panel');
 export const RUNS_FILE = path.join(PANEL_DIR, 'runs.jsonl');
 const LOGINS_FILE = path.join(PANEL_DIR, 'logins.json');
 const CLAIMED_FILE = path.join(PANEL_DIR, 'claimed.json');
+const CLAIMABLE_FILE = path.join(PANEL_DIR, 'claimable.json');
 
 export interface RunEntry {
   at: string;
@@ -59,4 +60,17 @@ export async function markClaimed(email: string, offerIds: string[]): Promise<vo
   const claimed = await readClaimed();
   const added = Object.fromEntries(offerIds.map((offerId) => [offerId, claimed[offerId] ?? email]));
   await fsx.outputJson(CLAIMED_FILE, { ...claimed, ...added });
+}
+
+export async function readClaimable(): Promise<Record<string, string[]>> {
+  try {
+    return (await fsx.readJson(CLAIMABLE_FILE)) as Record<string, string[]>;
+  } catch {
+    return {};
+  }
+}
+
+export async function saveClaimable(byEmail: Record<string, string[]>): Promise<void> {
+  const claimable = await readClaimable();
+  await fsx.outputJson(CLAIMABLE_FILE, { ...claimable, ...byEmail });
 }

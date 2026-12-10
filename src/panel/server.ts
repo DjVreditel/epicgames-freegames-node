@@ -13,8 +13,10 @@ import {
   listAccounts,
   readConfig,
   readRuns,
+  readSettings,
   telegramNotifiers,
   updateAccount,
+  updateSettings,
   writeConfig,
 } from './store.ts';
 import {
@@ -88,19 +90,17 @@ api.get('/overview', async (_req, res) => {
     lastRun: runs[0]?.at,
     schedule: parseSchedule(config.cronSchedule),
     accounts: accounts.length,
-    skipClaimedElsewhere: config.skipClaimedElsewhere === true,
+    ...readSettings(config),
   });
 });
 
 api.put(
   '/settings',
-  async (req: Request<unknown, unknown, { skipClaimedElsewhere?: unknown }>, res) => {
-    const { skipClaimedElsewhere } = req.body;
-    if (typeof skipClaimedElsewhere !== 'boolean') throw new PanelError(400, 'Неверное значение');
-    const config = await readConfig();
-    config.skipClaimedElsewhere = skipClaimedElsewhere;
-    await writeConfig(config);
-    res.json({ skipClaimedElsewhere });
+  async (
+    req: Request<unknown, unknown, { skipClaimedElsewhere?: unknown; primaryAccount?: unknown }>,
+    res,
+  ) => {
+    res.json(await updateSettings(req.body));
   },
 );
 

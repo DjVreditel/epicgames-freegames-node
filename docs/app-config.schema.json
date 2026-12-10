@@ -247,6 +247,10 @@
       "description": "Do not send a free game to an account when another account in this config already owns it.",
       "type": "boolean"
     },
+    "primaryAccount": {
+      "description": "Email of the main account. With skipClaimedElsewhere, a game that several accounts can claim is sent only to this one; the rest go to the other accounts.",
+      "type": "string"
+    },
     "deviceAuthClientId": {
       "description": "The Epic Games application client ID used for device code authorization to check your account's ownership of a game. List of available clients [here](https://github.com/Jaren8r/EpicClients). Env: DEVICE_AUTH_CLIENT_ID",
       "examples": [

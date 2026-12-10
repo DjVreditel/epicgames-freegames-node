@@ -34,6 +34,7 @@ interface RawConfig {
   usersDir?: string;
   countryCode?: string;
   skipClaimedElsewhere?: boolean;
+  primaryAccount?: string;
   [key: string]: unknown;
 }
 
@@ -174,6 +175,7 @@ export async function updateAccount(
     if (accounts.some((a) => a.email === nextEmail))
       throw new PanelError(409, 'Такой аккаунт уже есть');
     account.email = nextEmail;
+    if (config.primaryAccount === email) config.primaryAccount = nextEmail;
     await forgetLogin(config, email);
   }
   await writeConfig(config);
@@ -185,6 +187,42 @@ export async function deleteAccount(email: string): Promise<void> {
   const accounts = config.accounts ?? [];
   if (!accounts.some((a) => a.email === email)) throw new PanelError(404, 'Аккаунт не найден');
   config.accounts = accounts.filter((a) => a.email !== email);
+  if (config.primaryAccount === email) delete config.primaryAccount;
   await writeConfig(config);
   await forgetLogin(config, email);
+}
+
+export interface Settings {
+  skipClaimedElsewhere: boolean;
+  primaryAccount?: string;
+}
+
+export function readSettings(config: RawConfig): Settings {
+  return {
+    skipClaimedElsewhere: config.skipClaimedElsewhere === true,
+    primaryAccount: config.primaryAccount,
+  };
+}
+
+export async function updateSettings(body: {
+  skipClaimedElsewhere?: unknown;
+  primaryAccount?: unknown;
+}): Promise<Settings> {
+  const config = await readConfig();
+  if (body.skipClaimedElsewhere !== undefined) {
+    if (typeof body.skipClaimedElsewhere !== 'boolean')
+      throw new PanelError(400, 'Неверное значение');
+    config.skipClaimedElsewhere = body.skipClaimedElsewhere;
+  }
+  if (body.primaryAccount !== undefined) {
+    const { primaryAccount } = body;
+    if (
+      typeof primaryAccount !== 'string' ||
+      !config.accounts?.some((a) => a.email === primaryAccount)
+    )
+      throw new PanelError(404, 'Аккаунт не найден');
+    config.primaryAccount = primaryAccount;
+  }
+  await writeConfig(config);
+  return readSettings(config);
 }

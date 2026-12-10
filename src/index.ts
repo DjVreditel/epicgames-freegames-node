@@ -5,7 +5,13 @@ import PQueue from 'p-queue';
 import { config } from './common/config/index.ts';
 import { getAccountCountry } from './common/device-auths.ts';
 import logger from './common/logger.ts';
-import { markClaimed, readClaimed, recordRun } from './common/panel-state.ts';
+import {
+  markClaimed,
+  readClaimable,
+  readClaimed,
+  recordRun,
+  saveClaimable,
+} from './common/panel-state.ts';
 import { killBrowserProcesses, safeLaunchBrowser } from './common/playwright.ts';
 import { createServer } from './common/server.ts';
 import { DeviceLogin } from './device-login.ts';
@@ -17,13 +23,20 @@ import { generateCheckoutUrl } from './purchase.ts';
 import { checkForUpdate, logVersionOnError } from './version.ts';
 
 import type { AccountConfig } from './common/config/index.ts';
+import type { OfferInfo } from './interfaces/types.ts';
 
-export async function redeemAccount(account: AccountConfig): Promise<void> {
+interface AccountCheck {
+  account: AccountConfig;
+  startedAt: Date;
+  offers: OfferInfo[];
+  country?: string;
+  failure?: string;
+}
+
+async function checkAccount(account: AccountConfig): Promise<AccountCheck> {
   const L = logger.child({ user: account.email });
   L.info(`Checking free games for ${account.email} `);
   const startedAt = new Date();
-  let claimable: string[] = [];
-  let failure: string | undefined;
   let country: string | undefined;
   try {
     const deviceLogin = new DeviceLogin({
@@ -68,54 +81,76 @@ export async function redeemAccount(account: AccountConfig): Promise<void> {
     L.info({ country }, 'Account country');
 
     // Get purchasable offers
-    const purchasable = await freeGames.getAllFreeGames();
+    const offers = await freeGames.getAllFreeGames();
     L.debug('Closing browser');
     await browser.close();
     L.trace('Browser finished closing');
 
     await markClaimed(account.email, freeGames.ownedOfferIds);
-    const claimed = config.skipClaimedElsewhere ? await readClaimed() : {};
-    const offers = purchasable.filter((offer) => {
-      const owner = claimed[offer.offerId];
-      return !owner || owner === account.email;
-    });
-    if (offers.length < purchasable.length) {
-      L.info(
-        {
-          skipped: purchasable
-            .filter((offer) => !offers.includes(offer))
-            .map((offer) => `${offer.productName} (${claimed[offer.offerId] ?? ''})`),
-        },
-        'Skipping games another account already owns',
-      );
-    }
-
-    claimable = offers.map((offer) => offer.productName);
-    if (offers.length > 0) {
-      L.debug(`Sending checkout link for ${offers.length.toFixed(0)} offer(s)`);
-      const checkoutUrl = generateCheckoutUrl(offers);
-      L.info({ url: checkoutUrl }, 'Dispatching checkout notification');
-      const productLinks = generateProductUrls(offers);
-      L.info({ productLinks }, 'productLinks');
-      await sendNotification(account.email, 'PURCHASE', checkoutUrl, productLinks);
-    } else {
-      L.info('No free games available');
-    }
+    return { account, startedAt, offers, country };
   } catch (error) {
-    failure = error instanceof Error ? error.message : String(error);
     if (isAxiosError(error) && error.response) {
       if (error.response.data) L.error(error.response.data);
       else L.error(error.response);
     }
     L.error(error);
     logVersionOnError();
+    const failure = error instanceof Error ? error.message : String(error);
+    return { account, startedAt, offers: [], country, failure };
+  }
+}
+
+async function findOfferOwner(): Promise<(offerId: string) => string | undefined> {
+  const [claimed, claimable] = await Promise.all([readClaimed(), readClaimable()]);
+  const emails = config.accounts
+    .filter((account) => account.enabled)
+    .map((account) => account.email);
+  const primary = config.primaryAccount;
+  const order =
+    primary && emails.includes(primary)
+      ? [primary, ...emails.filter((email) => email !== primary)]
+      : emails;
+  return (offerId) =>
+    claimed[offerId] ?? order.find((email) => claimable[email]?.includes(offerId));
+}
+
+async function notifyAccount(check: AccountCheck, offers: OfferInfo[]): Promise<void> {
+  const { account, startedAt, country } = check;
+  const L = logger.child({ user: account.email });
+  let { failure } = check;
+  if (offers.length < check.offers.length) {
+    L.info(
+      {
+        skipped: check.offers
+          .filter((offer) => !offers.includes(offer))
+          .map((offer) => offer.productName),
+      },
+      'Leaving games to another account',
+    );
+  }
+  if (!failure) {
+    try {
+      if (offers.length > 0) {
+        L.debug(`Sending checkout link for ${offers.length.toFixed(0)} offer(s)`);
+        const checkoutUrl = generateCheckoutUrl(offers);
+        L.info({ url: checkoutUrl }, 'Dispatching checkout notification');
+        const productLinks = generateProductUrls(offers);
+        L.info({ productLinks }, 'productLinks');
+        await sendNotification(account.email, 'PURCHASE', checkoutUrl, productLinks);
+      } else {
+        L.info('No free games available');
+      }
+    } catch (error) {
+      L.error(error);
+      failure = error instanceof Error ? error.message : String(error);
+    }
   }
   try {
     await recordRun({
       at: startedAt.toISOString(),
       email: account.email,
       ok: failure === undefined,
-      claimable,
+      claimable: offers.map((offer) => offer.productName),
       country,
       error: failure,
       durationMs: Date.now() - startedAt.getTime(),
@@ -123,6 +158,24 @@ export async function redeemAccount(account: AccountConfig): Promise<void> {
   } catch (error) {
     L.warn({ err: error }, 'Could not record the run for the panel');
   }
+}
+
+async function redeemAccounts(checks: AccountCheck[]): Promise<void> {
+  await saveClaimable(
+    Object.fromEntries(
+      checks.map((check) => [check.account.email, check.offers.map((offer) => offer.offerId)]),
+    ),
+  );
+  const ownerOf = config.skipClaimedElsewhere ? await findOfferOwner() : undefined;
+  await Promise.all(
+    checks.map(async (check) => {
+      const offers = check.offers.filter((offer) => {
+        const owner = ownerOf?.(offer.offerId);
+        return !owner || owner === check.account.email;
+      });
+      await notifyAccount(check, offers);
+    }),
+  );
 }
 
 export async function main(): Promise<void> {
@@ -142,10 +195,10 @@ export async function main(): Promise<void> {
     const accounts = config.accounts.filter((account) =>
       onlyAccount ? account.email === onlyAccount : account.enabled,
     );
-    const accountPromises = accounts.map(async (account) =>
-      queue.add(async () => redeemAccount(account)),
+    const checks = await Promise.all(
+      accounts.map(async (account) => queue.add(async () => checkAccount(account))),
     );
-    await Promise.all(accountPromises);
+    await redeemAccounts(checks);
     server.close();
     await killBrowserProcesses(logger);
     logger.info('Exiting successfully');
