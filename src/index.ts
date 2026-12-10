@@ -4,6 +4,7 @@ import PQueue from 'p-queue';
 
 import { config } from './common/config/index.ts';
 import logger from './common/logger.ts';
+import { recordRun } from './common/panel-state.ts';
 import { killBrowserProcesses, safeLaunchBrowser } from './common/playwright.ts';
 import { createServer } from './common/server.ts';
 import { DeviceLogin } from './device-login.ts';
@@ -19,6 +20,9 @@ import type { AccountConfig } from './common/config/index.ts';
 export async function redeemAccount(account: AccountConfig): Promise<void> {
   const L = logger.child({ user: account.email });
   L.info(`Checking free games for ${account.email} `);
+  const startedAt = new Date();
+  let claimable: string[] = [];
+  let failure: string | undefined;
   try {
     const deviceLogin = new DeviceLogin({
       user: account.email,
@@ -63,6 +67,7 @@ export async function redeemAccount(account: AccountConfig): Promise<void> {
     await browser.close();
     L.trace('Browser finished closing');
 
+    claimable = offers.map((offer) => offer.productName);
     if (offers.length > 0) {
       L.debug(`Sending checkout link for ${offers.length.toFixed(0)} offer(s)`);
       const checkoutUrl = generateCheckoutUrl(offers);
@@ -74,12 +79,25 @@ export async function redeemAccount(account: AccountConfig): Promise<void> {
       L.info('No free games available');
     }
   } catch (error) {
+    failure = error instanceof Error ? error.message : String(error);
     if (isAxiosError(error) && error.response) {
       if (error.response.data) L.error(error.response.data);
       else L.error(error.response);
     }
     L.error(error);
     logVersionOnError();
+  }
+  try {
+    await recordRun({
+      at: startedAt.toISOString(),
+      email: account.email,
+      ok: failure === undefined,
+      claimable,
+      error: failure,
+      durationMs: Date.now() - startedAt.getTime(),
+    });
+  } catch (error) {
+    L.warn({ err: error }, 'Could not record the run for the panel');
   }
 }
 
@@ -96,7 +114,11 @@ export async function main(): Promise<void> {
       interval: config.intervalTime * 1000,
       intervalCap: 1,
     });
-    const accountPromises = config.accounts.map(async (account) =>
+    const onlyAccount = process.env.ONLY_ACCOUNT;
+    const accounts = config.accounts.filter((account) =>
+      onlyAccount ? account.email === onlyAccount : account.enabled,
+    );
+    const accountPromises = accounts.map(async (account) =>
       queue.add(async () => redeemAccount(account)),
     );
     await Promise.all(accountPromises);

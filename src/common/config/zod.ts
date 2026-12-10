@@ -402,6 +402,12 @@ export const accountConfigSchema = z
         examples: ['example@gmail.com'],
       }),
 
+    enabled: z.boolean().default(true).meta({
+      description:
+        'When false, scheduled runs skip this account. It can still be checked manually from the panel.',
+      default: true,
+    }),
+
     notifiers: z.array(notifierConfigSchema).optional().meta({
       description:
         'Notification options for just this account. This overrides any global notification configs. You may configure multiple notifiers, and they will all be triggered simultaneously.',

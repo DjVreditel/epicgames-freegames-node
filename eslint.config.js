@@ -55,7 +55,14 @@ const typescriptConfig = [
 ];
 
 export default defineConfig([
-  globalIgnores(['**/dist', '**/node_modules', '!**/.*.*js', 'docs/**/*', 'config/**/*']),
+  globalIgnores([
+    '**/dist',
+    '**/node_modules',
+    '!**/.*.*js',
+    'docs/**/*',
+    'config/**/*',
+    'panel/web/**/*',
+  ]),
   // Javascript Config
   ...jsConfig,
   // Node Config

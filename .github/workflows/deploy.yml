@@ -30,14 +30,24 @@ jobs:
       - name: Wait for a running claim
         run: |
           for i in $(seq 1 180); do
-            systemctl is-active --quiet epic-claimer.service || exit 0
+            systemctl is-active --quiet epic-claimer.service ||
+              systemctl is-active --quiet epic-claimer-manual.service || exit 0
             sleep 10
           done
           echo "epic-claimer.service is still running" >&2
           exit 1
 
+      - name: Build panel
+        working-directory: panel/web
+        run: |
+          export PATH="$NODE_BIN:$PATH"
+          npm ci --no-audit --no-fund
+          npm run build
+
       - name: Sync files
-        run: sudo rsync -rlt --exclude=.git --exclude=.github ./ "$APP_DIR/"
+        run: |
+          sudo rsync -rlt --exclude=.git --exclude=.github --exclude=panel/web/node_modules --exclude=panel/web/dist ./ "$APP_DIR/"
+          sudo rsync -rlt --delete panel/web/dist/ "$APP_DIR/panel/web/dist/"
 
       - name: Install dependencies
         if: env.DEPS_CHANGED == '1'
@@ -51,3 +61,10 @@ jobs:
         run: |
           sudo env PATH="$NODE_BIN:$PATH" NODE_ENV=test node -e "await import('./src/index.ts')"
           systemctl is-enabled epic-claimer.timer
+
+      - name: Restart panel
+        run: |
+          sudo install -m 644 deploy/epic-panel.service /etc/systemd/system/epic-panel.service
+          sudo systemctl daemon-reload
+          sudo systemctl enable epic-panel.service
+          sudo systemctl restart epic-panel.service

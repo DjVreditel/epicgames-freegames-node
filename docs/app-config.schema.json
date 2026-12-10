@@ -159,6 +159,11 @@
             "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
+          "enabled": {
+            "default": true,
+            "description": "When false, scheduled runs skip this account. It can still be checked manually from the panel.",
+            "type": "boolean"
+          },
           "notifiers": {
             "description": "Notification options for just this account. This overrides any global notification configs. You may configure multiple notifiers, and they will all be triggered simultaneously.",
             "type": "array",
@@ -168,7 +173,8 @@
           }
         },
         "required": [
-          "email"
+          "email",
+          "enabled"
         ],
         "additionalProperties": false,
         "title": "Account Config"

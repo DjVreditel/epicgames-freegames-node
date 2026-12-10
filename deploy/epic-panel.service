@@ -1,0 +1,18 @@
+[Unit]
+Description=Web panel for the Epic Games claimer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/var/autoGameClaimer
+Environment=PATH=/opt/node26/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=PLAYWRIGHT_BROWSERS_PATH=/var/autoGameClaimer/.playwright
+Environment=NODE_ENV=production
+Environment=PANEL_PORT=8083
+Environment=PANEL_URL=https://games.6888028.xyz/
+ExecStart=/opt/node26/bin/node src/panel/server.ts
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
