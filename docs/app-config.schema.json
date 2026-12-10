@@ -242,6 +242,11 @@
       "default": "blacklisting is not checked",
       "type": "string"
     },
+    "skipClaimedElsewhere": {
+      "default": false,
+      "description": "Do not send a free game to an account when another account in this config already owns it.",
+      "type": "boolean"
+    },
     "deviceAuthClientId": {
       "description": "The Epic Games application client ID used for device code authorization to check your account's ownership of a game. List of available clients [here](https://github.com/Jaren8r/EpicClients). Env: DEVICE_AUTH_CLIENT_ID",
       "examples": [
@@ -310,6 +315,7 @@
     "browserLaunchRetryAttempts",
     "browserNavigationTimeout",
     "countryCode",
+    "skipClaimedElsewhere",
     "deviceAuthClientId",
     "deviceAuthSecret",
     "deviceAuthPollRateSeconds",
