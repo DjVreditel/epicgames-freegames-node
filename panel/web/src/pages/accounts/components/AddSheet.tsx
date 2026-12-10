@@ -42,7 +42,7 @@ export default function AddSheet({
             <div className="sheet">
                 <div>
                     <div className="sheet-title">Новый аккаунт</div>
-                    <div className="sheet-sub">Email аккаунта Epic Games. После добавления бот попросит войти в Epic</div>
+                    <div className="sheet-sub">При первой проверке бот пришлёт ссылку для входа в Epic</div>
                 </div>
                 <TextInput
                     label="Email"

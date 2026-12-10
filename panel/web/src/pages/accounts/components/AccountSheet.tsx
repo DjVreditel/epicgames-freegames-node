@@ -86,8 +86,8 @@ export default function AccountSheet({
                     )}
 
                     <Switch
-                        label="Автосбор"
-                        description="Выключенный аккаунт пропускается при проверках"
+                        label="Проверять по расписанию"
+                        description="Вручную проверить можно и выключенный"
                         value={account.enabled}
                         changeAction={toggle}
                     />
@@ -97,7 +97,7 @@ export default function AccountSheet({
                     {isEmailChanged && (
                         <>
                             <Notice icon={TriangleAlert} tone="warn">
-                                После смены email сохранённый вход в Epic сбросится - понадобится войти заново
+                                После смены email придётся заново войти в Epic
                             </Notice>
                             <ActionButton
                                 label="Сохранить email"
@@ -114,7 +114,7 @@ export default function AccountSheet({
                         variant="secondary"
                         width="100%"
                         icon={<Icon icon={Play} size={16} />}
-                        isDisabled={scan.isRunning || !account.enabled}
+                        isDisabled={scan.isRunning}
                         action={() => scan.start(account.email)}
                     />
 
@@ -132,7 +132,7 @@ export default function AccountSheet({
                 isOpen={isConfirming}
                 onOpenChange={setConfirming}
                 title="Удалить аккаунт?"
-                description={`${account.email} и сохранённые данные входа в Epic будут удалены без возможности восстановления`}
+                description={`${account.email} удалится вместе с сохранённым входом в Epic. Вернуть не получится`}
                 cancelLabel="Отмена"
                 actionLabel="Удалить"
                 actionVariant="destructive"

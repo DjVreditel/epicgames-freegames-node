@@ -57,7 +57,7 @@ export default function AccountsPage() {
                     <EmptyState
                         icon={<Icon icon={Users} size={24} />}
                         title="Аккаунтов пока нет"
-                        description="Добавьте email аккаунта Epic Games, чтобы бот забирал раздачи"
+                        description="Добавьте email аккаунта Epic Games, и бот начнёт забирать раздачи"
                         actions={<Button label="Добавить" variant="primary" onClick={() => setAdding(true)} />}
                     />
                 </div>

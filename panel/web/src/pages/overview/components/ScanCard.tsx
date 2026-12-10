@@ -17,11 +17,11 @@ export default function ScanCard({ overview }: { overview: Overview }) {
             <div className="scan-status">
                 {running ? <Spinner size="sm" /> : <span className="pulse" />}
                 <div className="scan-text">
-                    <span className="scan-title">{running ? 'Идёт проверка' : 'Ожидание'}</span>
+                    <span className="scan-title">{running ? 'Идёт проверка' : 'Ждёт расписания'}</span>
                     <span className="meta">
                         {running
                             ? `${email ?? 'все аккаунты'} · начата ${relative(startedAt)}`
-                            : `${overview.accounts} ${plural(overview.accounts, 'аккаунт', 'аккаунта', 'аккаунтов')} на автосборе`}
+                            : `${overview.accounts} ${plural(overview.accounts, 'аккаунт', 'аккаунта', 'аккаунтов')} в списке`}
                     </span>
                 </div>
             </div>

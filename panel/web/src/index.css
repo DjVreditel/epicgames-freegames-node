@@ -1,6 +1,7 @@
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
-@import '@fontsource-variable/exo-2';
+@import '@fontsource-variable/unbounded';
+@import '@fontsource-variable/onest';
 
 :root {
     color-scheme: dark;
@@ -29,8 +30,7 @@ html {
 body {
     background:
         radial-gradient(900px 420px at 85% -120px, #7c3aed40, transparent 70%),
-        radial-gradient(700px 360px at -10% 10%, #d946ef1a, transparent 70%),
-        var(--color-background-body);
+        radial-gradient(700px 360px at -10% 10%, #d946ef1a, transparent 70%), var(--color-background-body);
     background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
@@ -267,8 +267,8 @@ body {
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: 16px;
-    margin: 0 -16px;
-    padding: 0 16px 4px;
+    margin: -16px -16px -32px;
+    padding: 16px 16px 32px;
     scrollbar-width: none;
 }
 
@@ -732,7 +732,9 @@ body {
 
 @keyframes glow {
     50% {
-        box-shadow: 0 0 0 1px #d946ef66, 0 8px 40px -6px #d946efaa;
+        box-shadow:
+            0 0 0 1px #d946ef66,
+            0 8px 40px -6px #d946efaa;
     }
 }
 

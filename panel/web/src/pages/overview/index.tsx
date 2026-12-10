@@ -18,7 +18,6 @@ import ScheduleEditor from './components/ScheduleEditor';
 export default function OverviewPage() {
     const scan = useScan();
     const games = useResource(api.games);
-    const me = useResource(api.me);
 
     const current = games.data?.filter(game => !game.upcoming) ?? [];
     const upcoming = games.data?.filter(game => game.upcoming) ?? [];
@@ -33,8 +32,8 @@ export default function OverviewPage() {
     return (
         <>
             <PageHead
-                eyebrow="Epic Games · автосбор"
-                title={me.data?.name ? `Привет, ${me.data.name}` : 'Game Claimer'}
+                eyebrow="Epic Games"
+                title="Бесплатные игры"
                 action={
                     tg && (
                         <ActionButton
@@ -73,9 +72,7 @@ export default function OverviewPage() {
                 </Section>
             )}
 
-            {scan.overview && (
-<ScheduleEditor schedule={scan.overview.schedule} onSaved={scan.refresh} />
-            )}
+            {scan.overview && <ScheduleEditor schedule={scan.overview.schedule} onSaved={scan.refresh} />}
         </>
     );
 }

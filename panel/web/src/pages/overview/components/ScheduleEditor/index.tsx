@@ -41,7 +41,14 @@ export default function ScheduleEditor({ schedule, onSaved }: { schedule: Schedu
     };
 
     return (
-        <Section title="Расписание" aside={<span className="meta">{value.hours.length} {plural(value.hours.length, 'раз', 'раза', 'раз')} в сутки</span>}>
+        <Section
+            title="Расписание"
+            aside={
+                <span className="meta">
+                    {value.hours.length} {plural(value.hours.length, 'раз', 'раза', 'раз')} в сутки
+                </span>
+            }
+        >
             <div className="panel panel-body stack">
                 <div className="presets">
                     {PRESETS.map(preset => (
@@ -78,7 +85,8 @@ export default function ScheduleEditor({ schedule, onSaved }: { schedule: Schedu
 
                 {gap > MAX_SAFE_GAP && (
                     <Notice icon={TriangleAlert} tone="warn">
-                        Перерыв между запусками до {gap} ч. Вход в Epic может истечь - лучше запускать не реже раза в {MAX_SAFE_GAP} ч
+                        Перерыв между запусками до {gap} ч, а вход в Epic живёт около 8 ч. Запускайте хотя бы раз в{' '}
+                        {MAX_SAFE_GAP} ч, иначе бот будет просить войти заново
                     </Notice>
                 )}
 

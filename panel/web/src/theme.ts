@@ -8,8 +8,8 @@ export const arcadeTheme = defineTheme({
     palette: themePalette({ accent: '#8b5cf6', neutral: '#6e6789', success: '#22c55e', danger: '#f43f5e', vibrancy: 70 }),
     typography: {
         scale: { base: 15, ratio: 1.25 },
-        body: { family: 'Exo 2 Variable', fallbacks: sans },
-        heading: { family: 'Exo 2 Variable', fallbacks: sans, weights: { 1: 'bold', 2: 'bold', 3: 'bold' } },
+        body: { family: 'Onest Variable', fallbacks: sans },
+        heading: { family: 'Unbounded Variable', fallbacks: sans, weights: { 1: 'bold', 2: 'bold', 3: 'bold' } },
         code: { family: 'ui-monospace', fallbacks: '"Cascadia Code", "SF Mono", Consolas, monospace' },
     },
     radius: { base: 6, multiplier: 1.5 },
