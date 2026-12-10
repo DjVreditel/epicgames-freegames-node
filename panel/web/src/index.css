@@ -379,6 +379,15 @@ body {
     line-height: 20px;
 }
 
+.actions {
+    display: flex;
+    gap: 8px;
+}
+
+.actions > * {
+    flex: 1;
+}
+
 .presets {
     display: flex;
     flex-wrap: wrap;

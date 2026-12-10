@@ -71,9 +71,14 @@ async function isActive(unit: string): Promise<boolean> {
 
 async function unitTime(unit: string, property: string): Promise<string | undefined> {
   try {
-    const value = await systemctl('show', unit, '-p', property, '--value', '--timestamp=unix');
-    const seconds = /^@(\d+)/.exec(value)?.[1];
-    return seconds ? new Date(Number(seconds) * 1000).toISOString() : undefined;
+    const value = await systemctl('show', unit, '-p', property, '--value');
+    const match = /(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) (?:([+-]\d{2})(\d{2})?|UTC)$/.exec(
+      value,
+    );
+    if (!match) return undefined;
+    const [, date = '', time = '', hours, minutes = '00'] = match;
+    const offset = hours ? `${hours}:${minutes}` : 'Z';
+    return new Date(`${date}T${time}${offset}`).toISOString();
   } catch {
     return undefined;
   }

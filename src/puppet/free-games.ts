@@ -238,6 +238,8 @@ export default class PuppetFreeGames extends PuppetBase {
     return offers;
   }
 
+  ownedOfferIds: string[] = [];
+
   async canPurchase(offerId: string, namespace: string): Promise<boolean> {
     this.L.debug({ offerId, namespace }, 'Getting offers validation info');
     // variables and extensions can be found at https://store.epicgames.com/en-US/
@@ -272,6 +274,7 @@ export default class PuppetFreeGames extends PuppetBase {
     }
     const validations = entitlementRespBody.data?.Entitlements?.cartOffersValidation;
     this.L.debug({ offerId, namespace, validations }, 'Offers validation response');
+    if (validations?.fullyOwnedOffers?.length) this.ownedOfferIds.push(offerId);
     if (
       validations?.missingPrerequisites?.length ||
       validations?.conflictingOffers?.length ||

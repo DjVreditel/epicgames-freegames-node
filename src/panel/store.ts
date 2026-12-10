@@ -33,6 +33,7 @@ interface RawConfig {
   cronSchedule?: string;
   usersDir?: string;
   countryCode?: string;
+  skipClaimedElsewhere?: boolean;
   [key: string]: unknown;
 }
 

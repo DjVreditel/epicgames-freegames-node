@@ -822,6 +822,12 @@ Env: SEARCH_STRATEGY`,
           default: 'blacklisting is not checked',
         }),
 
+      skipClaimedElsewhere: z.boolean().default(false).meta({
+        description:
+          'Do not send a free game to an account when another account in this config already owns it.',
+        default: false,
+      }),
+
       deviceAuthClientId: z
         .string()
         .prefault(process.env.DEVICE_AUTH_CLIENT_ID ?? '98f7e42c2e3a4f86a74eb43fbb41ed39')

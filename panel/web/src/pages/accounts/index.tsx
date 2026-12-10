@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
+import { Switch } from '@astryxdesign/core/Switch';
 import { Plus, Users } from 'lucide-react';
 
 import ErrorState from 'shared/components/ErrorState';
 import Icon from 'shared/components/Icon';
 import PageHead from 'shared/components/PageHead';
 import { useScan } from 'shared/context/scan';
+import { errorMessage } from 'shared/helpers/errorMessage';
+import { useNotify } from 'shared/hooks/useNotify';
 import { useResource } from 'shared/hooks/useResource';
 import { api } from 'shared/services/api';
 
@@ -21,12 +24,22 @@ export default function AccountsPage() {
 
     const accounts = useResource(api.accounts);
     const scan = useScan();
+    const notify = useNotify();
     const { refresh } = accounts;
 
     const items = accounts.data ?? [];
     const open = items.find(account => account.email === openEmail);
     const needLogin = items.filter(account => account.enabled && account.pendingLogin).length;
     const scanEmail = scan.overview?.scan.email;
+
+    const toggleSkipClaimed = async (value: boolean) => {
+        try {
+            await api.setSkipClaimedElsewhere(value);
+            await scan.refresh();
+        } catch (e) {
+            notify(errorMessage(e), 'error');
+        }
+    };
 
     useEffect(() => {
         if (scan.finishedCount) void refresh();
@@ -73,6 +86,17 @@ export default function AccountsPage() {
                             onOpen={() => setOpenEmail(account.email)}
                         />
                     ))}
+                </div>
+            )}
+
+            {scan.overview && items.length > 1 && (
+                <div className="panel panel-body">
+                    <Switch
+                        label="Не дублировать раздачи"
+                        description="Если игра уже есть на одном аккаунте, бот не будет присылать её для остальных"
+                        value={scan.overview.skipClaimedElsewhere}
+                        changeAction={toggleSkipClaimed}
+                    />
                 </div>
             )}
 

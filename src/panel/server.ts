@@ -88,8 +88,21 @@ api.get('/overview', async (_req, res) => {
     lastRun: runs[0]?.at,
     schedule: parseSchedule(config.cronSchedule),
     accounts: accounts.length,
+    skipClaimedElsewhere: config.skipClaimedElsewhere === true,
   });
 });
+
+api.put(
+  '/settings',
+  async (req: Request<unknown, unknown, { skipClaimedElsewhere?: unknown }>, res) => {
+    const { skipClaimedElsewhere } = req.body;
+    if (typeof skipClaimedElsewhere !== 'boolean') throw new PanelError(400, 'Неверное значение');
+    const config = await readConfig();
+    config.skipClaimedElsewhere = skipClaimedElsewhere;
+    await writeConfig(config);
+    res.json({ skipClaimedElsewhere });
+  },
+);
 
 api.get('/games', async (_req, res) => {
   const config = await readConfig();

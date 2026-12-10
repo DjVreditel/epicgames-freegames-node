@@ -56,4 +56,6 @@ export const api = {
     runs: () => request<RunEntry[]>('GET', 'runs?limit=50'),
     logs: () => request<{ lines: string[] }>('GET', 'logs?lines=300').then(r => r.lines),
     setSchedule: (schedule: Schedule) => request<Schedule>('PUT', 'schedule', schedule),
+    setSkipClaimedElsewhere: (skipClaimedElsewhere: boolean) =>
+        request<{ skipClaimedElsewhere: boolean }>('PUT', 'settings', { skipClaimedElsewhere }),
 };

@@ -5,7 +5,7 @@ import PQueue from 'p-queue';
 import { config } from './common/config/index.ts';
 import { getAccountCountry } from './common/device-auths.ts';
 import logger from './common/logger.ts';
-import { recordRun } from './common/panel-state.ts';
+import { markClaimed, readClaimed, recordRun } from './common/panel-state.ts';
 import { killBrowserProcesses, safeLaunchBrowser } from './common/playwright.ts';
 import { createServer } from './common/server.ts';
 import { DeviceLogin } from './device-login.ts';
@@ -68,10 +68,27 @@ export async function redeemAccount(account: AccountConfig): Promise<void> {
     L.info({ country }, 'Account country');
 
     // Get purchasable offers
-    const offers = await freeGames.getAllFreeGames();
+    const purchasable = await freeGames.getAllFreeGames();
     L.debug('Closing browser');
     await browser.close();
     L.trace('Browser finished closing');
+
+    await markClaimed(account.email, freeGames.ownedOfferIds);
+    const claimed = config.skipClaimedElsewhere ? await readClaimed() : {};
+    const offers = purchasable.filter((offer) => {
+      const owner = claimed[offer.offerId];
+      return !owner || owner === account.email;
+    });
+    if (offers.length < purchasable.length) {
+      L.info(
+        {
+          skipped: purchasable
+            .filter((offer) => !offers.includes(offer))
+            .map((offer) => `${offer.productName} (${claimed[offer.offerId] ?? ''})`),
+        },
+        'Skipping games another account already owns',
+      );
+    }
 
     claimable = offers.map((offer) => offer.productName);
     if (offers.length > 0) {

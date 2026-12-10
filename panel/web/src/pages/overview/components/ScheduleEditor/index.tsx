@@ -23,6 +23,7 @@ export default function ScheduleEditor({ schedule, onSaved }: { schedule: Schedu
     const value = draft ?? schedule;
     const gap = longestGap(value.hours);
     const minute = String(value.minute).padStart(2, '0');
+    const isChanged = value.minute !== schedule.minute || value.hours.join() !== schedule.hours.join();
 
     const toggleHour = (hour: number) =>
         setDraft(prev => {
@@ -90,13 +91,15 @@ export default function ScheduleEditor({ schedule, onSaved }: { schedule: Schedu
                     </Notice>
                 )}
 
-                <ActionButton
-                    label="Сохранить расписание"
-                    variant="primary"
-                    width="100%"
-                    isDisabled={!draft || !value.hours.length}
-                    action={save}
-                />
+                <div className="actions">
+                    {isChanged && <Button label="Отмена" variant="secondary" onClick={() => setDraft(null)} />}
+                    <ActionButton
+                        label="Сохранить расписание"
+                        variant="primary"
+                        isDisabled={!isChanged || !value.hours.length}
+                        action={save}
+                    />
+                </div>
             </div>
         </Section>
     );

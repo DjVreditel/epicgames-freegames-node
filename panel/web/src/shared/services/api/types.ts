@@ -24,6 +24,7 @@ export type Overview = {
     lastRun?: string;
     schedule: Schedule;
     accounts: number;
+    skipClaimedElsewhere: boolean;
 };
 
 export type FreeGame = {
