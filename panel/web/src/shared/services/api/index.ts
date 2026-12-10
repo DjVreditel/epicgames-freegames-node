@@ -45,7 +45,6 @@ const accountPath = (email: string) => `accounts/${encodeURIComponent(email)}`;
 
 export const api = {
     me: () => request<Me>('GET', 'me'),
-    browserLink: () => request<{ url: string }>('POST', 'browser-link'),
     overview: () => request<Overview>('GET', 'overview'),
     games: () => request<FreeGame[]>('GET', 'games'),
     accounts: () => request<Account[]>('GET', 'accounts'),

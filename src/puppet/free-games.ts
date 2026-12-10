@@ -30,6 +30,8 @@ import type {
 import type { OfferInfo } from '../interfaces/types.ts';
 
 export default class PuppetFreeGames extends PuppetBase {
+  country = config.countryCode?.toUpperCase() ?? 'US';
+
   async getCatalogFreeGames(onSale = true): Promise<OfferInfo[]> {
     this.L.debug('Getting global free games');
     const pageLimit = 1000;
@@ -37,10 +39,10 @@ export default class PuppetFreeGames extends PuppetBase {
     // variables and extensions can be found at https://store.epicgames.com/en-US/browse
     // Search for "searchStoreQuery" in source HTML
     const variables = {
-      allowCountries: 'US',
+      allowCountries: this.country,
       category: 'games/edition/base|software/edition/base|editors|bundles/games',
       count: pageLimit,
-      country: 'US',
+      country: this.country,
       effectiveDate: onSale ? `[,${nowTimestamp}]` : undefined,
       keywords: '',
       locale: 'en-US',
@@ -115,8 +117,8 @@ export default class PuppetFreeGames extends PuppetBase {
     this.L.debug('Getting current weekly free games list');
     const searchParams = {
       locale: 'en-US',
-      country: 'US',
-      allowCountries: 'US',
+      country: this.country,
+      allowCountries: this.country,
     };
     this.L.trace({ url: FREE_GAMES_PROMOTIONS_ENDPOINT, searchParams }, 'Getting free games list');
     const body = await this.request<PromotionsQueryResponse>(
@@ -297,9 +299,7 @@ export default class PuppetFreeGames extends PuppetBase {
     const isFree = offer.price?.totalPrice?.discountPrice === 0;
     if (!isFree) return false; // don't log non-free offers (thousands)
 
-    const isCountryBlacklisted = offer.countriesBlacklist?.includes(
-      config.countryCode?.toUpperCase() ?? '',
-    );
+    const isCountryBlacklisted = offer.countriesBlacklist?.includes(this.country);
     const isExpired = offer.expiryDate ? new Date(offer.expiryDate) < new Date() : false;
     const title = offer.title.trim().toLowerCase();
     const isBlacklistedTitle = config.blacklistedGames.some(
@@ -338,7 +338,7 @@ export default class PuppetFreeGames extends PuppetBase {
     // Search for "getCatalogOffer" in source HTML
     const variables = {
       locale: 'en-US',
-      country: 'US',
+      country: this.country,
       offerId,
       sandboxId: namespace,
     };

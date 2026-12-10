@@ -2,7 +2,9 @@ import path from 'node:path';
 
 import fsx from 'fs-extra/esm';
 
+import axios from '../axios-base.ts';
 import { CONFIG_DIR } from './config/index.ts';
+import { ACCOUNT_PUBLIC_ENDPOINT } from './constants.ts';
 import logger from './logger.ts';
 
 export interface AuthTokenResponse {
@@ -54,4 +56,17 @@ export async function setAccountAuth(
   const existingDeviceAuths = (await getDeviceAuths()) ?? {};
   existingDeviceAuths[account] = accountAuth;
   await writeDeviceAuths(existingDeviceAuths);
+}
+
+export async function getAccountCountry(auth: AuthTokenResponse): Promise<string | undefined> {
+  try {
+    const { data } = await axios.get<{ country?: string }>(
+      `${ACCOUNT_PUBLIC_ENDPOINT}/${auth.account_id}`,
+      { headers: { Authorization: `bearer ${auth.access_token}` } },
+    );
+    return data.country?.toUpperCase();
+  } catch (error) {
+    logger.warn({ err: error }, 'Could not read the account country');
+    return undefined;
+  }
 }

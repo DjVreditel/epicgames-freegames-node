@@ -14,6 +14,7 @@ export function accountStatus(account: Account): { label: string; tone: StatusTo
 export function lastRunText(account: Account): string {
     const run = account.lastRun;
     if (!run) return 'Ещё не проверялся';
-    if (!run.ok) return `${relative(run.at)} · ошибка: ${run.error ?? 'неизвестно'}`;
-    return `${relative(run.at)} · ${run.claimable.length ? `получено: ${run.claimable.join(', ')}` : 'новых игр нет'}`;
+    const when = run.country ? `${relative(run.at)} · ${run.country}` : relative(run.at);
+    if (!run.ok) return `${when} · ошибка: ${run.error ?? 'неизвестно'}`;
+    return `${when} · ${run.claimable.length ? `получено: ${run.claimable.join(', ')}` : 'новых игр нет'}`;
 }

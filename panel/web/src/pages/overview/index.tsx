@@ -1,15 +1,11 @@
 import { Skeleton } from '@astryxdesign/core/Skeleton';
-import { ExternalLink } from 'lucide-react';
 
-import ActionButton from 'shared/components/ActionButton';
 import ErrorState from 'shared/components/ErrorState';
-import Icon from 'shared/components/Icon';
 import PageHead from 'shared/components/PageHead';
 import Section from 'shared/components/Section';
 import { useScan } from 'shared/context/scan';
 import { useResource } from 'shared/hooks/useResource';
 import { api } from 'shared/services/api';
-import { openLink, tg } from 'shared/services/telegram';
 
 import GameCard from './components/GameCard';
 import ScanCard from './components/ScanCard';
@@ -22,30 +18,11 @@ export default function OverviewPage() {
     const current = games.data?.filter(game => !game.upcoming) ?? [];
     const upcoming = games.data?.filter(game => game.upcoming) ?? [];
 
-    const openInBrowser = async () => {
-        const { url } = await api.browserLink();
-        openLink(url);
-    };
-
     if (!scan.overview && scan.error) return <ErrorState message={scan.error} onRetry={scan.refresh} />;
 
     return (
         <>
-            <PageHead
-                eyebrow="Epic Games"
-                title="Бесплатные игры"
-                action={
-                    tg && (
-                        <ActionButton
-                            label="Открыть в браузере"
-                            variant="ghost"
-                            size="sm"
-                            icon={<Icon icon={ExternalLink} size={16} />}
-                            action={openInBrowser}
-                        />
-                    )
-                }
-            />
+            <PageHead eyebrow="Epic Games" title="Бесплатные игры" />
 
             {scan.overview ? <ScanCard overview={scan.overview} /> : <Skeleton height={220} radius={4} />}
 

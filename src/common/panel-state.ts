@@ -14,6 +14,7 @@ export interface RunEntry {
   email: string;
   ok: boolean;
   claimable: string[];
+  country?: string;
   error?: string;
   durationMs: number;
 }

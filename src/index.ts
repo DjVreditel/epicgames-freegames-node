@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import PQueue from 'p-queue';
 
 import { config } from './common/config/index.ts';
+import { getAccountCountry } from './common/device-auths.ts';
 import logger from './common/logger.ts';
 import { recordRun } from './common/panel-state.ts';
 import { killBrowserProcesses, safeLaunchBrowser } from './common/playwright.ts';
@@ -23,6 +24,7 @@ export async function redeemAccount(account: AccountConfig): Promise<void> {
   const startedAt = new Date();
   let claimable: string[] = [];
   let failure: string | undefined;
+  let country: string | undefined;
   try {
     const deviceLogin = new DeviceLogin({
       user: account.email,
@@ -61,6 +63,10 @@ export async function redeemAccount(account: AccountConfig): Promise<void> {
     const eulaManager = new EulaManager(account.email, deviceAuth!);
     await eulaManager.checkEulaStatus();
 
+    if (deviceAuth) freeGames.country = (await getAccountCountry(deviceAuth)) ?? freeGames.country;
+    country = freeGames.country;
+    L.info({ country }, 'Account country');
+
     // Get purchasable offers
     const offers = await freeGames.getAllFreeGames();
     L.debug('Closing browser');
@@ -93,6 +99,7 @@ export async function redeemAccount(account: AccountConfig): Promise<void> {
       email: account.email,
       ok: failure === undefined,
       claimable,
+      country,
       error: failure,
       durationMs: Date.now() - startedAt.getTime(),
     });
