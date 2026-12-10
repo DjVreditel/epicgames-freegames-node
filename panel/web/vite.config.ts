@@ -1,10 +1,15 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
     base: '/',
     plugins: [react()],
-    resolve: { tsconfigPaths: true },
+    resolve: {
+        alias: Object.fromEntries(
+            ['pages', 'router', 'shared'].map(dir => [dir, fileURLToPath(new URL(`./src/${dir}`, import.meta.url))]),
+        ),
+    },
     build: {
         target: 'es2022',
         assetsInlineLimit: 0,
