@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { isAxiosError } from 'axios';
 import Hashids from 'hashids';
 import pTimeout from 'p-timeout';
@@ -9,7 +11,7 @@ import { ACCOUNT_OAUTH_DEVICE_AUTH, ACCOUNT_OAUTH_TOKEN } from './common/constan
 import { getAccountAuth, setAccountAuth } from './common/device-auths.ts';
 import { getLocaltunnelUrl } from './common/localtunnel.ts';
 import logger from './common/logger.ts';
-import { setPendingLogin } from './common/panel-state.ts';
+import { readPendingLogins, setPendingLogin } from './common/panel-state.ts';
 import { serverRoute } from './common/server.ts';
 // eslint-disable-next-line import-x/no-cycle
 import { sendNotification } from './notify.ts';
@@ -134,79 +136,34 @@ export class DeviceLogin {
     pendingRedirects.delete(reqId);
   }
 
-  public async newDeviceAuthLogin(): Promise<AuthTokenResponse> {
-    const { reqId, url } = getUniqueUrl();
-    const notificationTimeout = getMsUntilNextRun() - timeoutBufferMs;
+  public async requestLogin(): Promise<void> {
+    const logins = await readPendingLogins();
+    const pending = logins[this.user];
+    const baseUrl = config.webPortalConfig?.baseUrl ?? 'http://localhost:3000';
+    const url = pending?.url ?? urlJoin(baseUrl, randomBytes(16).toString('hex'));
+    if (!pending) await setPendingLogin(this.user, { url, since: new Date().toISOString() });
+    await this.notify('LOGIN', url);
+  }
 
-    logger.trace(
-      { notificationTimeout: `in ${(notificationTimeout / (60 * 1000)).toFixed(1)} minutes` },
-      'Awaiting login notification response',
-    );
-
-    try {
-      // Wait on a promise to be resolved by the web redirect and login completing
-      const [authTokenResponse] = await Promise.all([
-        pTimeout(
-          new Promise<AuthTokenResponse>((resolve, reject) => {
-            pendingRedirects.set(reqId, this.onLoginVisit(resolve, reject).bind(this));
-          }),
-          {
-            milliseconds: notificationTimeout,
-            message: 'Device login timed out',
-          },
-        ),
-        this.notify('LOGIN', url),
-      ]);
-      return authTokenResponse;
-    } finally {
-      pendingRedirects.delete(reqId);
-      await setPendingLogin(this.user);
-    }
+  public async completeLogin(deviceCode: DeviceAuthorizationCodeResponse): Promise<void> {
+    const auth = await this.waitForDeviceAuthorization(deviceCode);
+    // TODO: check that the user matches, only possible with accountId hash
+    this.L.info('Successful login, saving auth token');
+    await setAccountAuth(this.user, auth);
+    await setPendingLogin(this.user);
   }
 
   private async notify(reason: NotificationReason, inUrl: string): Promise<void> {
     const url = config.webPortalConfig?.localtunnel ? await getLocaltunnelUrl(inUrl) : inUrl;
 
     this.L.info({ reason, url }, 'Dispatching notification');
-    if (reason === 'LOGIN') {
-      await setPendingLogin(this.user, { url, since: new Date().toISOString() });
-    }
     await sendNotification(this.user, reason, url);
   }
 
-  private async startDeviceAuthorization(): Promise<DeviceAuthorizationCodeResponse> {
+  public async startDeviceAuthorization(): Promise<DeviceAuthorizationCodeResponse> {
     const clientCredentialsToken = await this.getClientCredentialsToken();
     return this.getDeviceAuthorizationCode(clientCredentialsToken.access_token);
   }
-
-  private onLoginVisit =
-    (
-      resolve: (value: AuthTokenResponse) => void,
-      reject: (reason?: Error) => void,
-    ): RequestHandler =>
-    async (_req, res) => {
-      try {
-        const deviceAuthorizationCodeResponse = await this.startDeviceAuthorization();
-        // Redirect user to Epic Games login page
-        const verificationUrl = deviceAuthorizationCodeResponse.verification_uri_complete;
-        this.L.debug({ verificationUrl }, 'Redirecting request to Epic Login URL');
-        res.redirect(verificationUrl);
-        // Wait for user to complete Epic Games login
-        const deviceCodeResponse = await this.waitForDeviceAuthorization(
-          deviceAuthorizationCodeResponse,
-        );
-        // TODO: check that the user matches, only possible with accountId hash
-        this.L.info('Successful login, saving auth token');
-        await setAccountAuth(this.user, deviceCodeResponse);
-        resolve(deviceCodeResponse);
-      } catch (error) {
-        if (error instanceof Error) {
-          reject(error);
-        } else {
-          reject(new Error('Unknown error occurred'));
-        }
-      }
-    };
 
   private onTestVisit =
     (resolve: (value: undefined) => void, reject: (reason?: Error) => void): RequestHandler =>

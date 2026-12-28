@@ -11,6 +11,7 @@ import {
   readClaimed,
   recordRun,
   saveClaimable,
+  setPendingLogin,
 } from './common/panel-state.ts';
 import { killBrowserProcesses, safeLaunchBrowser } from './common/playwright.ts';
 import { createServer } from './common/server.ts';
@@ -43,7 +44,7 @@ async function checkAccount(account: AccountConfig): Promise<AccountCheck> {
       user: account.email,
     });
 
-    let deviceAuth = await deviceLogin.refreshDeviceAuth();
+    const deviceAuth = await deviceLogin.refreshDeviceAuth();
     L.trace({ tokenExpiresAt: deviceAuth?.expires_at }, 'Device auth refresh result');
 
     const browser = await safeLaunchBrowser(L, account.email);
@@ -58,19 +59,17 @@ async function checkAccount(account: AccountConfig): Promise<AccountCheck> {
 
     if (!isCookieValid && deviceAuth) {
       L.info('Stored cookie is missing/expired. Refreshing with cached device auth');
-      isCookieValid = await freeGames.setupCookies(deviceAuth);
+      isCookieValid =
+        (await freeGames.setupCookies(deviceAuth)) || (await freeGames.setupCookies(deviceAuth));
     }
 
     if (!isCookieValid) {
-      L.info('Stored cookie is missing/expired. Refreshing with new device auth');
-      deviceAuth = await deviceLogin.newDeviceAuthLogin();
-      isCookieValid = await freeGames.setupCookies(deviceAuth);
+      L.info('Stored cookie is missing/expired. Requesting a new login');
+      await browser.close();
+      await deviceLogin.requestLogin();
+      throw new Error('Нужен вход в Epic');
     }
-
-    if (!isCookieValid) {
-      const error = new Error('Could not generate authenticated browser session');
-      await freeGames.handlePageError(error);
-    }
+    await setPendingLogin(account.email);
 
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const eulaManager = new EulaManager(account.email, deviceAuth!);

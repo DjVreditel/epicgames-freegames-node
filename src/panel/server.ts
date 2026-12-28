@@ -1,9 +1,11 @@
 import { once } from 'node:events';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import express from 'express';
 import { pino } from 'pino';
 
+import { findPendingEmail, readPendingLogins } from '../common/panel-state.ts';
 import { consumeBrowserLink, createBrowserLink, requireUser, setSessionCookie } from './auth.ts';
 import { PanelError } from './errors.ts';
 import { freeGames } from './games.ts';
@@ -32,6 +34,7 @@ import {
 
 import type { NextFunction, Request, Response } from 'express';
 
+import type { DeviceAuthorizationCodeResponse, DeviceLogin } from '../device-login.ts';
 import type { AuthOptions, PanelUser } from './auth.ts';
 
 const logger = pino({ base: undefined });
@@ -176,6 +179,40 @@ app.get('/auth/:token', async (req: Request<{ token: string }>, res) => {
   const { botToken } = await authOptions();
   setSessionCookie(res, userId, botToken);
   res.redirect('/');
+});
+
+async function waitForIdle(): Promise<void> {
+  const scan = await scanState();
+  if (!scan.running) return;
+  await sleep(5000);
+  await waitForIdle();
+}
+
+async function finishLogin(
+  email: string,
+  login: DeviceLogin,
+  deviceCode: DeviceAuthorizationCodeResponse,
+): Promise<void> {
+  try {
+    await login.completeLogin(deviceCode);
+    await waitForIdle();
+    await startScan(email);
+  } catch (error) {
+    logger.error({ err: error, email }, 'Epic login failed');
+  }
+}
+
+app.get('/epic-login/:token', async (req: Request<{ token: string }>, res) => {
+  const email = findPendingEmail(await readPendingLogins(), req.params.token);
+  if (!email) {
+    res.status(410).send('Ссылка устарела. Если вход понадобится, бот пришлёт новую.');
+    return;
+  }
+  const { DeviceLogin: Login } = await import('../device-login.ts');
+  const login = new Login({ user: email });
+  const deviceCode = await login.startDeviceAuthorization();
+  res.redirect(deviceCode.verification_uri_complete);
+  await finishLogin(email, login, deviceCode);
 });
 
 app.use('/api', api);

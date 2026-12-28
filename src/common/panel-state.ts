@@ -41,6 +41,9 @@ export async function readPendingLogins(): Promise<PendingLogins> {
   }
 }
 
+export const findPendingEmail = (logins: PendingLogins, token: string): string | undefined =>
+  Object.keys(logins).find((email) => logins[email]?.url.split('/').at(-1) === token);
+
 export async function setPendingLogin(email: string, login?: PendingLogin): Promise<void> {
   const logins = await readPendingLogins();
   const others = Object.fromEntries(Object.entries(logins).filter(([key]) => key !== email));

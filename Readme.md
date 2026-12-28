@@ -148,7 +148,7 @@ If for whatever reason you want to change the default config directory or config
 
 ### Web server
 
-This project can occasionally ask you to login via [device code authentication](https://github.com/MixV2/EpicResearch/blob/master/docs/auth/grant_types/device_code.md). Epic Games's device code session expires after 10 minutes, so this project uses a web server and redirect to prevent from sending you a new link every 10 minutes. There are two options for running the web server:
+This project can occasionally ask you to login via [device code authentication](https://github.com/MixV2/EpicResearch/blob/master/docs/auth/grant_types/device_code.md). Epic Games's device code session expires after 10 minutes, so this project uses a web server and redirect to prevent from sending you a new link every 10 minutes. Login links are served by the always-running web panel (`npm run panel`): point `webPortalConfig.baseUrl` at its `/epic-login` path, e.g. `https://epic.example.com/epic-login`. There are two options for running the web server:
 
 #### Web server config
 
